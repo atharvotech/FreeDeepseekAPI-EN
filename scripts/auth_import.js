@@ -3,10 +3,22 @@ const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
 
+const { loadDotEnv } = require('../lib/env');
+
 const ROOT = path.resolve(__dirname, '..');
+if (require.main === module) loadDotEnv(path.join(ROOT, '.env'));
 const DEFAULT_WASM = 'https://fe-static.deepseek.com/chat/static/sha3_wasm_bg.7b9ca65ddd.wasm';
-const envAuthPath = process.env.DEEPSEEK_AUTH_PATH || '';
-const DEFAULT_OUT = envAuthPath && !envAuthPath.includes(',') ? envAuthPath : path.join(ROOT, 'deepseek-auth.json');
+
+// Where a new/updated login is written. Mirrors how server.js discovers auth
+// files: DEEPSEEK_AUTH_DIR wins, then DEEPSEEK_AUTH_PATH (for a comma list the
+// first entry), then ./deepseek-auth.json. A comma list is never used as one
+// literal file name.
+function defaultAuthOutputPath(env = process.env, root = ROOT) {
+  if (env.DEEPSEEK_AUTH_DIR) return path.join(env.DEEPSEEK_AUTH_DIR, 'deepseek-auth.json');
+  const first = String(env.DEEPSEEK_AUTH_PATH || '').split(',').map(s => s.trim()).find(Boolean);
+  return first || path.join(root, 'deepseek-auth.json');
+}
+const DEFAULT_OUT = defaultAuthOutputPath();
 
 function argValue(args, ...names) {
   for (let i = 0; i < args.length; i++) {
@@ -20,7 +32,12 @@ function argValue(args, ...names) {
 function hasArg(args, ...names) { return args.some(a => names.includes(a)); }
 function ask(question) {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  return new Promise(resolve => rl.question(question, ans => { rl.close(); resolve(ans); }));
+  return new Promise(resolve => {
+    let answered = false;
+    rl.question(question, ans => { answered = true; rl.close(); resolve(ans); });
+    // Closed/non-interactive stdin: resolve empty instead of hanging or exiting 0.
+    rl.on('close', () => { if (!answered) resolve(''); });
+  });
 }
 function readJson(file) {
   const raw = fs.readFileSync(file, 'utf8');
@@ -28,7 +45,8 @@ function readJson(file) {
 }
 function cookieArrayToHeader(cookies) {
   return cookies
-    .filter(c => c && c.name && c.value && /(^|\.)deepseek\.com$/i.test(String(c.domain || '').replace(/^\./, '.')) || (c && c.name && c.value && /deepseek/i.test(String(c.domain || ''))))
+    // Only deepseek.com and its subdomains; never look-alike domains.
+    .filter(c => c && c.name && c.value && /(^|\.)deepseek\.com$/i.test(String(c.domain || '').trim()))
     .map(c => `${String(c.name).trim()}=${String(c.value).trim()}`)
     .filter(Boolean)
     .join('; ');
@@ -74,18 +92,18 @@ Usage:
   DEEPSEEK_TOKEN="<DeepSeek token>" npm run auth:import -- --input ./cookies.json
 
 Options:
-  --input, -i   Source JSON: готовый deepseek-auth.json или browser cookie export
+  --input, -i   Source JSON: existing deepseek-auth.json or a browser cookie export
   --output, -o  Target auth path (default: ${DEFAULT_OUT})
 
 Security:
-  Для cookies.json передавайте token через DEEPSEEK_TOKEN, не через CLI argument,
-  чтобы не светить его в shell history/process list.
+  For cookies.json, pass the token through DEEPSEEK_TOKEN instead of a CLI argument
+  so it does not appear in shell history or the process list.
 
 VPS flow:
-  1) На домашнем ПК: npm run auth
-  2) Скопируй deepseek-auth.json на VPS
-  3) На VPS: npm run auth:import -- --input ./deepseek-auth.json
-  4) Запуск: NON_INTERACTIVE=1 npm start`);
+  1) On your home PC: npm run auth
+  2) Copy deepseek-auth.json to the VPS
+  3) On the VPS: npm run auth:import -- --input ./deepseek-auth.json
+  4) Start: NON_INTERACTIVE=1 npm start`);
 }
 async function main(argv = process.argv.slice(2)) {
   const tokenArg = argValue(argv, '--token');
@@ -97,13 +115,17 @@ async function main(argv = process.argv.slice(2)) {
   let inputPath = argValue(argv, '--input', '-i');
   const outputPath = path.resolve(argValue(argv, '--output', '-o') || DEFAULT_OUT);
   if (!inputPath) inputPath = await ask('Path to deepseek-auth.json / browser cookies JSON: ');
+  if (!String(inputPath || '').trim()) {
+    console.error('[auth:import] No input file given. Use --input <file>.');
+    return 2;
+  }
   inputPath = path.resolve(inputPath.trim());
   const source = readJson(inputPath);
   const auth = normalizeAuth(source);
   const errors = validateAuth(auth);
   if (errors.length) {
     console.error(`[auth:import] Invalid auth import: ${errors.join(', ')}`);
-    console.error('[auth:import] Если импортируешь browser cookies, передай token через DEEPSEEK_TOKEN=...');
+    console.error('[auth:import] When importing browser cookies, pass the token through DEEPSEEK_TOKEN=...');
     return 2;
   }
   secureWriteJson(outputPath, auth);
@@ -117,4 +139,4 @@ async function main(argv = process.argv.slice(2)) {
 if (require.main === module) {
   main().then(code => process.exit(code)).catch(e => { console.error('[auth:import] ERROR:', e.message); process.exit(1); });
 }
-module.exports = { normalizeAuth, validateAuth, secureWriteJson };
+module.exports = { normalizeAuth, validateAuth, secureWriteJson, defaultAuthOutputPath };

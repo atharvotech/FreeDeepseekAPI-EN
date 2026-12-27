@@ -1,7 +1,7 @@
 MIT License
 
-Copyright (c) 2026 ForgetMeAI (Original Project)
-Copyright (c) 2026 ATHARVOTECH™ (English Translation & Modifications)
+Copyright (c) 2026 Tajerek (Original FreeDeepseekAPI project, ForgetMeAI)
+Copyright (c) 2026 Atharvotech (English translation and modifications)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -20,6 +20,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-DISCLAIMER REGARDING DEEPSEEK WEB TRAFFIC:
-This software operates by redirecting DeepSeek web traffic to a localhost API. The authors and copyright holders (ForgetMeAI and Atharvotech) shall not be held liable or responsible for any account suspensions, bans, API restrictions, or violations of Terms of Service imposed by DeepSeek resulting from this localhost web traffic redirection. Users deploy and use this software strictly at their own risk.

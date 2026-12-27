@@ -4,8 +4,12 @@ const path = require('path');
 const readline = require('readline');
 const { spawnSync } = require('child_process');
 
+const { loadDotEnv } = require('../lib/env');
+const { defaultAuthOutputPath } = require('./auth_import');
+
 const ROOT = path.resolve(__dirname, '..');
-const AUTH_PATH = process.env.DEEPSEEK_AUTH_PATH || path.join(ROOT, 'deepseek-auth.json');
+loadDotEnv(path.join(ROOT, '.env'));
+const AUTH_PATH = defaultAuthOutputPath(process.env, ROOT);
 const PROFILE_DIR = process.env.DEEPSEEK_CHROME_PROFILE || path.join(ROOT, '.chrome-for-testing-profile-deepseek');
 const WATERMARK = 't.me/forgetmeai';
 
@@ -41,20 +45,20 @@ function runImportAuth() {
 }
 function removeLocalAuth() {
   if (fs.existsSync(AUTH_PATH)) fs.rmSync(AUTH_PATH, { force: true });
-  console.log('deepseek-auth.json removed. Chrome profile left, to avoid logging out of browser unnecessarily.');
+  console.log('deepseek-auth.json removed. Chrome profile kept so the browser stays logged in.');
 }
 function printHelp() {
   divider();
-  console.log('FreeDeepseekAPI — DeepSeek Web login management');
+  console.log('FreeDeepseekAPI — DeepSeek Web login manager');
   console.log(watermark());
   divider();
   console.log('Options:');
-  console.log('  --login     Open Chrome and update auth');
-  console.log('  --import    Import ready deepseek-auth.json / browser cookies');
+  console.log('  --login     Open Chrome and refresh auth');
+  console.log('  --import    Import an existing deepseek-auth.json / browser cookies');
   console.log('  --status    Show auth status');
   console.log('  --remove    Remove local deepseek-auth.json');
-  console.log('  --help      Help');
-  console.log('Without options, interactive menu is launched.');
+  console.log('  --help      Show this help');
+  console.log('Without options, the interactive menu starts.');
   divider();
 }
 async function menu() {
@@ -64,7 +68,7 @@ async function menu() {
     status();
     divider();
     console.log('Menu:');
-    console.log('1 - Authorize / update DeepSeek login');
+    console.log('1 - Sign in / refresh DeepSeek login');
     console.log('2 - Import auth file / cookies');
     console.log('3 - Show status');
     console.log('4 - Remove local auth file');
