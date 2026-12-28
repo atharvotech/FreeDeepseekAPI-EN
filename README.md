@@ -19,7 +19,7 @@ FreeDeepseekAPI starts a local API server for **DeepSeek Web Chat** ([chat.deeps
 
 It works through your regular logged-in DeepSeek account in a dedicated browser profile. The local server accepts API requests and talks to DeepSeek Web on its own using the saved browser session.
 
-> ⚠️ This is an experimental web-chat proxy. DeepSeek can change its internal Web API without warning. For production use, the official paid DeepSeek API is more reliable.
+> ⚠️ Unofficial & Independent Project: FreeDeepseekAPI-EN is an independent, community-maintained interoperability tool for local development and testing. It is not affiliated with, endorsed by, or sponsored by DeepSeek. All product names and trademarks belong to their respective owners. It works solely with a user's own authenticated browser session and does not bypass login, captcha, or 2FA checks. DeepSeek can change its web interface at any time; for production workloads, use the official DeepSeek API, **Only for Educational purposes**
 
 ## Table of Contents
 
